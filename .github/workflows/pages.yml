@@ -1,0 +1,49 @@
+name: 입구 페이지 올리기
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - name: 로고로 아이콘 만들기
+        run: |
+          mkdir -p out
+          cp index.html out/
+          python - <<'PY'
+          import json
+          from PIL import Image, ImageOps
+          im = Image.open('KakaoTalk_261226_230135.png').convert('RGB')
+          box = ImageOps.invert(im.convert('L')).point(lambda v: 255 if v > 60 else 0).getbbox()
+          logo = im.crop(box)
+          def square(scale):
+              s = int(max(logo.size) * scale)
+              o = Image.new('RGB', (s, s), 'white')
+              o.paste(logo, ((s - logo.width) // 2, (s - logo.height) // 2))
+              return o.point(lambda v: 255 if v > 245 else v)
+          normal, safe = square(1.2), square(1.6)
+          for n in (180, 192, 512):
+              normal.resize((n, n), Image.LANCZOS).save(f'out/icon{n}.png')
+          safe.resize((512, 512), Image.LANCZOS).save('out/mask512.png')
+          name = '태국 단기선교'
+          json.dump({'name': name, 'short_name': name, 'start_url': './?go', 'scope': './', 'display': 'standalone', 'background_color': '#8fd3f7', 'theme_color': '#8fd3f7', 'icons': [
+              {'src': 'icon192.png', 'sizes': '192x192', 'type': 'image/png'},
+              {'src': 'icon512.png', 'sizes': '512x512', 'type': 'image/png'},
+              {'src': 'mask512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}, open('out/manifest.json', 'w'), ensure_ascii=False)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - uses: actions/deploy-pages@v4
