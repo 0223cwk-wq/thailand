@@ -270,6 +270,19 @@ button.pd { cursor: pointer; }
 .pd.did { background: var(--color-sky-2); color: var(--color-ink); font-weight: 700; }
 .pd.yet { background: none; box-shadow: inset 0 0 0 1px var(--color-rule); }
 .pd[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.teamtog { display: flex; margin-inline: auto; }
+.sec .ptnote { margin: var(--space-md) 0 var(--space-sm); }
+.ptwrap { overflow: auto; max-height: 75dvh; border-radius: 20px; background: var(--color-paper-2); overscroll-behavior-x: contain; }
+.pt { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pt th, .pt td { padding: 10px 12px; text-align: right; background: var(--color-paper-2); font-weight: 400; }
+.pt tbody tr:nth-child(odd) > * { background: var(--color-paper); }
+.pt th:first-child { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 600; }
+.pt td:last-child, .pt thead th:last-child { position: sticky; right: 0; z-index: 1; font-weight: 700; }
+.pt thead th { position: sticky; top: 0; z-index: 2; background: var(--color-sky-2); font-weight: 700; }
+.pt thead th:first-child, .pt thead th:last-child { z-index: 3; }
+.pt tfoot > tr > * { position: sticky; bottom: 0; z-index: 2; background: var(--color-sun); color: var(--color-sun-ink); font-weight: 700; }
+.pt tfoot th:first-child, .pt tfoot td:last-child { z-index: 3; }
+.pt .zero { color: var(--color-muted); }
 .mineday { margin: 0 0 var(--space-2xs); font-weight: 600; }
 .sec .dow { margin-top: var(--space-md); }
 @media (max-width: 47.99rem) { .pd { font-size: 0.85rem; } .pcal span { font-size: 0.78rem; } }
@@ -496,7 +509,7 @@ const ko = (s) => { const d = day(s); return `${d.getMonth() + 1}월 ${d.getDate
 const near = (s) => { const n = Math.round((day(s) - day(today())) / 864e5); return n === 0 ? '오늘' : n === 1 ? '내일' : n > 0 ? `${n}일 뒤` : `${-n}일 전`; };
 const clock = () => new Date().toTimeString().slice(0, 5);
 const admin = () => ADMINS.includes(me);
-const ui = { page: 'home', date: today(), mode: null, story: {}, mineOnly: false, form: null, person: null, parsed: null, raw: false, dutyEdit: false, topic: 0, prayer: false, scene: 1, lesson: 0, hidePr: false, err: '' };
+const ui = { page: 'home', date: today(), mode: null, story: {}, mineOnly: false, form: null, person: null, parsed: null, raw: false, dutyEdit: false, topic: 0, prayer: false, team: false, scene: 1, lesson: 0, hidePr: false, err: '' };
 const recs = (d) => db.att[d] || {};
 const rec = (d, n) => recs(d)[n] || {};
 const setRec = (d, n, v) => { db.att[d] = { ...recs(d), [n]: { ...rec(d, n), ...v } }; send('att', { d, n, v }); };
@@ -551,8 +564,15 @@ function route() {
   return `<div class="route"><svg viewBox="0 0 320 126" role="img" aria-label="${say}. ${ko(db.depart)} 출발"><path class="far" d="M${A} Q${B} ${C}"/><path class="gone" d="M${A} Q${q} ${at}"/><circle class="end" cx="${A[0]}" cy="${A[1]}" r="5"/><circle class="end" cx="${C[0]}" cy="${C[1]}" r="5"/><g transform="translate(${at}) rotate(${deg}) scale(1.25) translate(-12 -12)" class="pl">${IC.plane}</g></svg><p class="dday">${big}</p><div class="ends"><span>한국, ${md(START)}</span><span>태국, ${md(db.depart)}</span></div></div>`;
 }
 const hm = (n) => `${n.toLocaleString('ko-KR')}분`;
-const teamMin = () => Object.values(db.att).reduce((s, x) => s + ROSTER.reduce((a, n) => a + (x[n]?.min || 0), 0), 0);
+const teamMin = () => Object.values(db.att).reduce((s, x) => s + ROSTER.reduce((a, n) => a + (x[n]?.min || 0), 0), db.prayRest || 0);
 const together = (more = '') => `<div class="together"><p>우리 팀이 함께 기도한 시간</p><p class="sumall">${hm(teamMin())}</p>${more}</div>`;
+// 팀원 기도시간 표: 서버가 볼 수 있는 사람에게만 prayView와 개인별 시간을 보낸다
+const prayTable = () => {
+  const n0 = (v) => v.toLocaleString('ko-KR'), mins = (d, n) => db.att[d]?.[n]?.min || 0;
+  const ds = Object.keys(db.att).filter((d) => ROSTER.some((n) => mins(d, n))).sort();
+  const sum = (n) => ds.reduce((a, d) => a + mins(d, n), 0), dsum = (d) => ROSTER.reduce((a, n) => a + mins(d, n), 0);
+  return `<p class="sub ptnote">목표 60,000분 중 ${n0(teamMin())}분 기도했어요. 숫자는 분이고, 표를 옆으로 밀면 다른 날짜가 보여요.</p><div class="ptwrap" tabindex="0" role="region" aria-label="팀원 기도시간 표"><table class="pt"><thead><tr><th scope="col">이름</th>${ds.map((d) => `<th scope="col">${day(d).getMonth() + 1}/${day(d).getDate()}</th>`).join('')}<th scope="col">합계</th></tr></thead><tbody>${ROSTER.map((n) => `<tr><th scope="row">${n}</th>${ds.map((d) => `<td class="${mins(d, n) ? '' : 'zero'}">${mins(d, n)}</td>`).join('')}<td>${n0(sum(n))}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">합계</th>${ds.map((d) => `<td>${n0(dsum(d))}</td>`).join('')}<td>${n0(teamMin())}</td></tr></tfoot></table></div>`;
+};
 const H = (h, more = '') => `<div class="sech"><h2>${h}</h2>${more}</div>`;
 const board = () => {
     const t = today(), up = db.sched.filter((s) => s.date > t || (s.date === t && new Date().getHours() < 19)).sort((a, b) => a.date < b.date ? -1 : 1);
@@ -665,6 +685,7 @@ const page = {
     return { top: !ui.prayer ? `<h1>함께 기도해요</h1>${tog}` : `<div class="chips" role="group" aria-label="기도제목 고르기">${['현지 사역', '하나 됨', '건강과 안전', '영적 성장', '보내는 공동체', '선교 이후'].map((x, i) => `<button type="button" data-do="topic" data-n="${i}" aria-pressed="${i === ui.topic}">${x}</button>`).join('')}</div><h1>${h}</h1><ol class="prayer">${xs.map((x) => `<li>${x}</li>`).join('')}</ol>${tog}`,
       body: `
       <section class="sec">${together('<a class="btn btn--s" href="#check">내 기도 시간 적기</a>')}</section>
+      ${db.prayView ? `<section class="sec"><button type="button" id="teamtog" class="btn btn--main btn--l teamtog" data-do="team" aria-expanded="${ui.team}">${ui.team ? '팀원 기도시간 닫기' : '팀원 기도시간 확인하기'}</button>${ui.team ? prayTable() : ''}</section>` : ''}
       <section class="sec">${H('새벽기도 당번', admin() ? `<button type="button" class="btn btn--s" data-do="dutyedit">${ui.dutyEdit ? '다 고쳤어요' : '당번 고치기'}</button>` : '')}${duty}
       <p class="tellme">아침 6시 30분부터 50분까지 줌으로 모여요. 당번은 마무리 기도를 맡고, 시작 전에 마이크를 확인해주세요.</p></section>
       <section class="sec">${H('나의 기도시간')}${mform}<div class="dow"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div><ol class="pcal">${days.map(cell).join('')}</ol></section>` };
@@ -687,12 +708,14 @@ const NAV = [['home', '홈'], ['news', '공지'], ['check', '출석'], ['show', 
 let dirty = {};
 function render(keep = true) {
   const root = $('#app'), focus = document.activeElement?.id;
+  const po = $('.ptwrap'), ptAt = po && [po.scrollLeft, po.scrollTop];
   if (!me) {
     root.innerHTML = `<main class="gate"><figure class="photo ${TEAM_PHOTO ? '' : 'wait'}">${TEAM_PHOTO ? `<img src="${TEAM_PHOTO}" alt="태국 단기선교 팀 단체 사진" width="1200" height="900">` : `<figcaption>${ic('cam')}우리 팀 사진이 들어갈 자리예요</figcaption>`}</figure><div class="in">${route()}<h1>${TITLE}</h1>${booting && read(KEY + ':me') ? '<p class="mid">불러오는 중이에요</p>' : `<form class="form" data-form="login">${field('who', '이름을 입력하세요', 'input', '', 'name="name" autocomplete="off" maxlength="5" required')}${err()}<button type="submit" class="btn btn--main btn--l">들어가기</button></form>`}</div></main>`;
   } else {
     const v = page[ui.page]();
     root.innerHTML = `<div class="sky"><header class="bar"><a href="#home">${TITLE}</a><span class="barr"><button type="button" class="helpbtn" data-help data-who="${me}">도움말</button><button type="button" class="link" data-do="logout">나가기</button></span></header><div class="top top--${ui.page}">${v.top}</div></div><main class="sheet"><div class="inner">${v.body}<p class="sub draft">${me}${admin() ? '님은 관리자예요.' : '님으로 들어왔어요.'}</p></div></main><nav class="nav" aria-label="메뉴">${NAV.map(([k, l]) => `<a href="#${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${ic(k)}${l}</a>`).join('')}</nav>`;
   }
+  const pw = $('.ptwrap'); if (pw && ptAt) [pw.scrollLeft, pw.scrollTop] = ptAt;
   if (!keep) dirty = {};
   for (const [id, v] of Object.entries(dirty)) { const e = document.getElementById(id); if (e) e.type === 'checkbox' ? e.checked = v : e.value = v; }
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
@@ -701,7 +724,7 @@ const done = () => { ui.form = null; ui.parsed = null; ui.raw = ''; ui.err = '';
 const fail = (m) => { ui.err = m; render(); };
 const val = (id) => ($('#' + id)?.value || '').trim();
 const open = (f) => { ui.form = f; ui.parsed = null; ui.err = ''; render(false); $('.box input, .box textarea')?.focus(); };
-function go(p, push = true) { if (p && page[p]) { ui.page = p; if (p === 'pray') ui.date = today(); if (push) google.script.history.push({ p }); } ui.form = null; ui.err = ''; ui.mode = null; ui.person = null; ui.prayer = false; render(false); scrollTo(0, 0); }
+function go(p, push = true) { if (p && page[p]) { ui.page = p; if (p === 'pray') ui.date = today(); if (push) google.script.history.push({ p }); } ui.form = null; ui.err = ''; ui.mode = null; ui.person = null; ui.prayer = false; ui.team = false; render(false); scrollTo(0, 0); }
 
 const keepRail = (s) => { const x = $(s)?.scrollLeft || 0; render(false); const r = $(s); if (r) { r.scrollLeft = x; r.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
 
@@ -728,7 +751,7 @@ const ACT = {
   scene(b) { ui.scene = +b.n; ui.form = null; keepRail('.chips'); }, prayer() { ui.prayer = !ui.prayer; render(); if (!ui.prayer) scrollTo(0, 0); }, topic(b) { ui.topic = +b.n; keepRail('.chips'); },
   addvid: (b) => open({ k: 'video', act: b.act }), editvid: (b) => open({ k: 'video', act: b.act, id: b.id }),
   delvid(b) { db.videos[b.act] = db.videos[b.act].filter((v) => v.id !== b.id); send('delvid', { a: b.act, id: b.id }); done(); },
-  prayday(b) { ui.date = b.d; ui.mode = null; ui.person = null; render(false); }, dutyedit() { ui.dutyEdit = !ui.dutyEdit; render(); },
+  team() { ui.team = !ui.team; render(); }, prayday(b) { ui.date = b.d; ui.mode = null; ui.person = null; render(false); }, dutyedit() { ui.dutyEdit = !ui.dutyEdit; render(); },
   draw(b, el) {
     const t = today(), n = ROSTER.filter((x) => here(rec(t, x))).length;
     if (!n) return;
