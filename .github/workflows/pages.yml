@@ -21,7 +21,7 @@ jobs:
       - name: 로고로 아이콘 만들기
         run: |
           mkdir -p out
-          cp index.html out/
+          cp index.html sw.js out/
           python - <<'PY'
           import json
           from PIL import Image, ImageOps
