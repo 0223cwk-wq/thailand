@@ -302,6 +302,9 @@ button.pd { cursor: pointer; }
 .vocab--num { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .vocab--num li { grid-template-columns: 1.6em minmax(0, 1fr); gap: var(--space-sm); padding-inline: var(--space-md); }
 .vocab--num strong { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; }
+.pushcard { display: grid; gap: var(--space-sm); padding: var(--space-lg) var(--space-md); border-radius: var(--radius-card); background: var(--color-sun); color: var(--color-sun-ink); }
+.pushcard h2 { font-size: 1.35rem; }
+.pushcard .link { color: inherit; }
 .gos { display: grid; gap: var(--space-lg); }
 .gcard { display: grid; gap: var(--space-sm); min-width: 0; }
 .gos .gcard + .gcard { padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); }
@@ -402,7 +405,7 @@ button.pd { cursor: pointer; }
 <dt>공지</dt><dd>공지와 다가오는 일정, 내가 맡은 공연을 봐요.</dd>
 <dt>출석</dt><dd>교회에 도착하면 ‘왔어요’를 눌러요. 기도한 시간도 여기에 적어요.</dd>
 <dt>공연</dt><dd>공연 순서와 맡은 사람을 봐요. ‘내 공연’을 누르면 내 것만 나와요.</dd>
-<dt>알림</dt><dd>홈 화면 아이콘으로 들어와 이름을 적고 ‘알림 받기’를 누르면, 새 공지와 내일 기도 당번을 핸드폰으로 알려드려요.</dd>
+<dt>알림</dt><dd>홈 맨 위의 ‘알림 켜기’를 눌러 이름을 적고 ‘알림 받기’를 누르면, 새 공지와 내일 기도 당번을 핸드폰으로 알려드려요.</dd>
 <dt>기도</dt><dd>기도 제목과 새벽기도 당번을 봐요.</dd>
 <dt>태국어</dt><dd>1~3회차에 배운 말을 단어장으로 봐요. ‘전도문’에서는 문장과 단어 뜻을 볼 수 있어요. ‘발음 가리기’를 누르면 한글 발음이 가려져요.</dd>
 <dt>자리</dt><dd>관리자가 번호를 뽑으면 내 자리 번호가 나와요.</dd></dl>
@@ -657,11 +660,14 @@ const THAI = [
 {"k":"예수님만이 천국으로 가는 유일한 길입니다.","l":[["프라예수 뺀 탕 티 짜 빠이 싸완 타오난","พระเยซูเป็นทางที่จะไปสวรรค์เท่านั้น"]],"w":[["프라예수","พระเยซู","예수님"],["뺀","เป็น","~이다"],["탕","ทาง","길"],["티","ที่","~하는"],["짜","จะ","~할"],["빠이","ไป","가다"],["싸완","สวรรค์","천국"],["타오난","เท่านั้น","오직, ~만"]]}]}] }
 ];
 const say = (p, th) => '<div class="say"><span class="pr">' + p + '</span><span class="th" lang="th">' + th + '</span></div>';
+// 알림을 아직 안 켠 핸드폰에만 보인다. 켜고 돌아오면 주소 끝에 #pushon이 붙는다
+const pushCard = () => read(KEY + ':push') ? '' : '<section class="sec"><div class="pushcard"><h2>알림을 켜주세요</h2><p>새 공지가 올라오거나 내일 내가 기도 당번이면 핸드폰으로 알려드려요.</p><div class="row"><a class="btn btn--main" href="https://0223cwk-wq.github.io/thailand/?set" target="_top">알림 켜기</a><button type="button" class="link" data-do="pushok">이미 켰어요</button></div></div></section>';
+try { google.script.url.getLocation((l) => { if (l.hash === 'pushon') { write(KEY + ':push', 1); if (me && !typing()) render(); } }); } catch {}
 const tipHtml = (t) => t ? '<p class="ttip">' + t.replace(/{(.+?)}/g, '<span class="pr">$1</span>') + '</p>' : '';
 const gospel = (x) => '<section class="sec">' + H(x.h) + '<div class="gos">' + x.g.map((g) => '<article class="gcard">' + (g.star ? '<p class="gstar">외울 문장</p>' : '') + '<h3>' + g.k + '</h3><div class="glines">' + g.l.map(([p, th]) => say(p, th)).join('') + '</div><ul class="gw" aria-label="단어 뜻">' + g.w.map(([p, th, k]) => '<li>' + say(p, th) + '<strong>' + k + '</strong></li>').join('') + '</ul>' + tipHtml(g.tip) + '</article>').join('') + '</div></section>';
 const thaiSec = (x) => x.g ? gospel(x) : '<section class="sec">' + H(x.h) + (x.w ? '<ul class="vocab' + (x.num ? ' vocab--num' : '') + '">' + x.w.map(([k, p, th]) => '<li><strong>' + k + '</strong>' + say(p, th) + '</li>').join('') + '</ul>' : '<ol class="talk">' + x.d.map(([w, p, th, k]) => '<li><b>' + w + '</b><div>' + say(p, th) + '<p>' + k + '</p></div></li>').join('') + '</ol>') + (x.tip ? '<p class="ttip">' + x.tip.replace(/{(.+?)}/g, '<span class="pr">$1</span>') + '</p>' : '') + '</section>';
 const page = {
-  home: () => ({ top: `<h1 class="me">${me}</h1>${route()}`, body: board().home + HELP.replace('data-help>', () => 'data-help data-who="' + me + '">') }),
+  home: () => ({ top: `<h1 class="me">${me}</h1>${route()}`, body: pushCard() + board().home + HELP.replace('data-help>', () => 'data-help data-who="' + me + '">') }),
   news: () => ({ top: '<h1>공지와 일정</h1>', body: board().news }),
   check() {
     const d = ui.date, t = today(), r = rec(d, me), all = recs(d), future = d > t, m = ui.mode || r.s;
@@ -759,6 +765,7 @@ const keepRail = (s) => { const x = $(s)?.scrollLeft || 0; render(false); const 
 
 const ACT = {
   lesson(b) { ui.lesson = +b.n; render(false); }, hidepr() { ui.hidePr = !ui.hidePr; render(); },
+  pushok() { write(KEY + ':push', 1); render(); },
   logout() { me = null; write(KEY + ':me', null); ui.err = ''; render(false); },
   cancel() { ui.form = null; ui.parsed = null; ui.err = ''; render(false); },
   editnotice: (b) => open({ k: 'notice', id: b.id }), newnotice: () => open({ k: 'notice', id: '' }),
