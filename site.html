@@ -684,7 +684,7 @@ const page = {
     const tog = `<button type="button" id="prayertog" class="btn btn--main btn--l" data-do="prayer" aria-expanded="${ui.prayer}">${ui.prayer ? '기도제목 닫기' : '기도제목 보기'}</button>`;
     return { top: !ui.prayer ? `<h1>함께 기도해요</h1>${tog}` : `<div class="chips" role="group" aria-label="기도제목 고르기">${['현지 사역', '하나 됨', '건강과 안전', '영적 성장', '보내는 공동체', '선교 이후'].map((x, i) => `<button type="button" data-do="topic" data-n="${i}" aria-pressed="${i === ui.topic}">${x}</button>`).join('')}</div><h1>${h}</h1><ol class="prayer">${xs.map((x) => `<li>${x}</li>`).join('')}</ol>${tog}`,
       body: `
-      <section class="sec">${together('<a class="btn btn--s" href="#check">내 기도 시간 적기</a>')}</section>
+      <section class="sec">${together(`<dl><div><dt>지금까지 나</dt><dd>${hm(Object.keys(db.att).reduce((s, x) => s + mine(x), 0))}</dd></div></dl><a class="btn btn--s" href="#check">내 기도 시간 적기</a>`)}</section>
       ${db.prayView ? `<section class="sec"><button type="button" id="teamtog" class="btn btn--main btn--l teamtog" data-do="team" aria-expanded="${ui.team}">${ui.team ? '팀원 기도시간 닫기' : '팀원 기도시간 확인하기'}</button>${ui.team ? prayTable() : ''}</section>` : ''}
       <section class="sec">${H('새벽기도 당번', admin() ? `<button type="button" class="btn btn--s" data-do="dutyedit">${ui.dutyEdit ? '다 고쳤어요' : '당번 고치기'}</button>` : '')}${duty}
       <p class="tellme">아침 6시 30분부터 50분까지 줌으로 모여요. 당번은 마무리 기도를 맡고, 시작 전에 마이크를 확인해주세요.</p></section>
